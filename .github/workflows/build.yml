@@ -37,11 +37,11 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
-          name: iLesson v${{ steps.ver.outputs.v }}
+          name: iNumberz v${{ steps.ver.outputs.v }}
           body: |
             ## 내려받기
-            - **맥 (M1·M2·M3·M4 이상)**: `iLesson-${{ steps.ver.outputs.v }}-mac-arm64.dmg`
+            - **맥 (M1·M2·M3·M4 이상)**: `iNumberz-${{ steps.ver.outputs.v }}-mac-arm64.dmg`
 
-            처음 열 때: 응용 프로그램 폴더에서 오른쪽 클릭 → 열기. "손상되었다"고 나오면 터미널에서 `xattr -cr /Applications/iLesson.app`
+            처음 열 때: 응용 프로그램 폴더에서 오른쪽 클릭 → 열기. "손상되었다"고 나오면 터미널에서 `xattr -cr /Applications/iNumberz.app`
           files: dist/*.dmg
           make_latest: true

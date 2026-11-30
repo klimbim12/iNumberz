@@ -1,4 +1,4 @@
-# iLesson
+# iNumberz
 
 AI와 함께 차시 수업을 설계하고, **Numbers 보드를 AI가 직접 만드는** 맥 앱입니다. (Apple Silicon M1 이상, macOS 13 이상)
 
@@ -21,22 +21,22 @@ AI와 함께 차시 수업을 설계하고, **Numbers 보드를 AI가 직접 만
 
 ## 준비
 
-1. [Releases](https://github.com/klimbim12/iLesson/releases/latest)에서 `iLesson-…-mac-arm64.dmg`를 받아 설치해요.
+1. [Releases](https://github.com/klimbim12/iNumberz/releases/latest)에서 `iNumberz-…-mac-arm64.dmg`를 받아 설치해요.
    - 처음 열 때: 응용 프로그램 폴더에서 **오른쪽 클릭 → 열기**를 누르세요.
    - “손상되었다”고 나오면 터미널에서 다음을 실행하세요.
      ```
-     xattr -cr /Applications/iLesson.app
+     xattr -cr /Applications/iNumberz.app
      ```
 2. **설정 · AI 연결**에서 다음 순서로 진행해요.
    1. **Claude Code 설치**를 누르면 터미널에서 공식 설치가 진행돼요. Node.js는 필요 없어요.
    2. **Claude 로그인**
    3. **연결 확인**
-3. Numbers 보드를 처음 만들 때 “iLesson이 Numbers를 제어하려고 합니다”라고 물으면 **허용**을 누르세요.
+3. Numbers 보드를 처음 만들 때 “iNumberz이 Numbers를 제어하려고 합니다”라고 물으면 **허용**을 누르세요.
    - 놓쳤다면 **시스템 설정 → 개인정보 보호 및 보안 → 자동화**에서 켤 수 있어요.
 
 모델은 위쪽에서 고를 수 있어요. 보드 품질은 **Opus 5.5**가 가장 좋아요(기본값).
 
-수업은 `문서/iLesson/lessons`에 수업마다 폴더로 저장돼요. 넣은 PDF와 보드용 그림도 함께 들어 있어요.
+수업은 `문서/iNumberz/lessons`에 수업마다 폴더로 저장돼요. 넣은 PDF와 보드용 그림도 함께 들어 있어요.
 
 ## 만들기 (개발용)
 

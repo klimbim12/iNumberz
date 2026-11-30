@@ -1,4 +1,4 @@
-// iLesson — AI와 함께 차시 수업을 설계하고 Numbers 보드를 만드는 맥 앱 (Apple Silicon)
+// iNumberz — AI와 함께 차시 수업을 설계하고 Numbers 보드를 만드는 맥 앱 (Apple Silicon)
 // - AI: 맥에 로그인된 Claude Code(claude)를 불러 씀. 같은 수업은 같은 대화(세션)로 이어감
 // - 자료: 교사가 넣은 교과서·지도서·교육과정 PDF를 Claude가 직접 읽음(Read 도구, 쪽 지정)
 // - 보드: AI가 만든 보드 설계(JSON)를 Numbers 앱이 직접 그리도록 JXA 스크립트로 전달
@@ -47,7 +47,7 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 let S = {};
 function loadSettings() { try { S = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (_) { S = {}; } }
 function saveSettings() { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(S, null, 2)); }
-const root = () => S.workspace || path.join(app.getPath('documents'), 'iLesson');
+const root = () => S.workspace || path.join(app.getPath('documents'), 'iNumberz');
 const lessonsDir = () => path.join(root(), 'lessons');
 const safeId = id => String(id).replace(/[^a-zA-Z0-9_-]/g, '');
 const lessonDir = id => path.join(lessonsDir(), safeId(id));
@@ -203,7 +203,7 @@ ipcMain.handle('numbers:build', async (e, spec, suggestedName) => {
   if (r.canceled || !r.filePath) return { canceled: true };
   let out = r.filePath; if (!/\.numbers$/i.test(out)) out += '.numbers';
   try { fs.rmSync(out, { recursive: true, force: true }); } catch (_) { /* 없음 */ }
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ilesson-'));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'inumberz-'));
   const specFile = path.join(work, 'spec.json'), script = path.join(work, 'build-board.js');
   fs.writeFileSync(specFile, JSON.stringify(spec));
   fs.writeFileSync(script, fs.readFileSync(path.join(__dirname, 'numbers', 'build-board.js'), 'utf8'));
@@ -216,7 +216,7 @@ ipcMain.handle('numbers:build', async (e, spec, suggestedName) => {
         return;
       }
       const msg = String(stderr || err.message || '');
-      if (/-1743|not authori[sz]ed|허용되지/i.test(msg)) resolve({ ok: false, error: 'iLesson이 Numbers를 제어하도록 허용해 주세요. 시스템 설정 → 개인정보 보호 및 보안 → 자동화 → iLesson → Numbers 켜기.' });
+      if (/-1743|not authori[sz]ed|허용되지/i.test(msg)) resolve({ ok: false, error: 'iNumberz이 Numbers를 제어하도록 허용해 주세요. 시스템 설정 → 개인정보 보호 및 보안 → 자동화 → iNumberz → Numbers 켜기.' });
       else if (/-1728|-600|-10814|can.t get application|찾을 수 없/i.test(msg)) resolve({ ok: false, error: 'Numbers 앱을 찾지 못했어요. App Store에서 Numbers를 설치해 주세요.' });
       else if (err.killed) resolve({ ok: false, error: '시간이 너무 오래 걸려 멈췄어요.' });
       else resolve({ ok: false, error: msg.trim().split('\n').slice(-2).join(' ') || '알 수 없는 오류' });
@@ -228,7 +228,7 @@ ipcMain.handle('file:reveal', (_e, p) => { shell.showItemInFolder(p); });
 /* ---------- 메뉴 ---------- */
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: app.name, submenu: [{ role: 'about', label: 'iLesson 정보' }, { type: 'separator' }, { role: 'hide', label: '가리기' }, { role: 'hideOthers', label: '기타 가리기' }, { type: 'separator' }, { role: 'quit', label: '종료' }] },
+    { label: app.name, submenu: [{ role: 'about', label: 'iNumberz 정보' }, { type: 'separator' }, { role: 'hide', label: '가리기' }, { role: 'hideOthers', label: '기타 가리기' }, { type: 'separator' }, { role: 'quit', label: '종료' }] },
     { label: '편집', submenu: [{ role: 'undo', label: '실행 취소' }, { role: 'redo', label: '실행 복귀' }, { type: 'separator' }, { role: 'cut', label: '오려두기' }, { role: 'copy', label: '복사하기' }, { role: 'paste', label: '붙여넣기' }, { role: 'selectAll', label: '모두 선택' }] },
     { label: '보기', submenu: [{ role: 'reload', label: '새로 고침' }, { role: 'toggleDevTools', label: '개발자 도구' }, { type: 'separator' }, { role: 'resetZoom', label: '실제 크기' }, { role: 'zoomIn', label: '확대' }, { role: 'zoomOut', label: '축소' }, { type: 'separator' }, { role: 'togglefullscreen', label: '전체 화면' }] },
     { label: '윈도우', submenu: [{ role: 'minimize', label: '최소화' }, { role: 'close', label: '닫기' }] }
@@ -237,7 +237,7 @@ function buildMenu() {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 1100, minHeight: 700, title: 'iLesson',
+    width: 1440, height: 920, minWidth: 1100, minHeight: 700, title: 'iNumberz',
     titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });

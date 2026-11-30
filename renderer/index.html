@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:">
-<title>iLesson</title>
+<title>iNumberz</title>
 <style>
 /* VOICE: 교사와 마주 앉아 수업을 함께 짜는 차분한 동료
    IDEA: Numbers 문서처럼 — 차시 하나가 한 문서, 위에 단계 탭이 시트처럼 놓임
@@ -150,7 +150,7 @@ code.path{display:block;background:var(--field);border-radius:8px;padding:8px 10
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand">iLesson</div>
+    <div class="brand">iNumberz</div>
     <button class="newbtn" id="newLesson" type="button">+ 새 수업</button>
     <div class="lessons" id="lessons"></div>
     <div class="sidefoot">
@@ -194,7 +194,7 @@ code.path{display:block;background:var(--field);border-radius:8px;padding:8px 10
   <div class="box">
     <h3>설정 · AI 연결</h3>
     <div class="in">
-      <p class="hint">iLesson은 이 Mac에 로그인된 <b>Claude Code</b>로 AI를 써요. API 키는 필요 없어요.</p>
+      <p class="hint">iNumberz은 이 Mac에 로그인된 <b>Claude Code</b>로 AI를 써요. API 키는 필요 없어요.</p>
       <div class="card">
         <div class="st" id="aiState">연결 확인 전</div>
         <div class="btns" style="margin-top:0">
@@ -212,7 +212,7 @@ code.path{display:block;background:var(--field);border-radius:8px;padding:8px 10
         </label>
         <div class="btns"><button class="btn" type="button" id="openWs">수업 폴더 열기</button></div>
       </div>
-      <p class="hint">Numbers 보드를 처음 만들 때 “iLesson이 Numbers를 제어하려고 합니다”라고 물어요. <b>허용</b>을 눌러 주세요.</p>
+      <p class="hint">Numbers 보드를 처음 만들 때 “iNumberz이 Numbers를 제어하려고 합니다”라고 물어요. <b>허용</b>을 눌러 주세요.</p>
     </div>
     <div class="act"><button class="btn" type="button" data-close>닫기</button></div>
   </div>
@@ -875,7 +875,7 @@ $('#openWs').addEventListener('click', () => api && api.openFolder(null));
 /* ---------- 시작 ---------- */
 (async () => {
   if (api) { settings = await api.getSettings(); list = await api.listLessons(); }
-  else { $('#aibar').innerHTML = '<span class="err">이 화면은 맥 앱(iLesson)에서 열어야 AI와 Numbers를 쓸 수 있어요.</span>'; }
+  else { $('#aibar').innerHTML = '<span class="err">이 화면은 맥 앱(iNumberz)에서 열어야 AI와 Numbers를 쓸 수 있어요.</span>'; }
   L = list.length ? {...blank(), ...(await api.getLesson(list[0].id))} : blank();
   renderAll();
   if (settings.lastCheck && settings.lastCheck.ok) { $('#dot').classList.add('ok'); $('#conn').textContent = 'Claude 연결됨'; }

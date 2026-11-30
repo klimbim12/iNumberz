@@ -1,6 +1,6 @@
 {
-  "name": "ilesson",
-  "productName": "iLesson",
+  "name": "inumberz",
+  "productName": "iNumberz",
   "version": "0.1.0",
   "description": "교과서·지도서·교육과정을 AI가 분석하고, 교사 인터뷰로 수업을 설계해 Numbers 보드를 직접 만드는 맥 앱",
   "author": "klimbim12",
@@ -17,8 +17,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "io.github.klimbim12.ilesson",
-    "artifactName": "iLesson-${version}-mac-${arch}.${ext}",
+    "appId": "io.github.klimbim12.inumberz",
+    "artifactName": "iNumberz-${version}-mac-${arch}.${ext}",
     "npmRebuild": false,
     "files": [
       "main.js",
@@ -38,6 +38,6 @@
         "NSAppleEventsUsageDescription": "수업 보드를 Numbers 파일로 만들고, Claude 로그인 창(터미널)을 열기 위해 필요해요."
       }
     },
-    "dmg": { "title": "iLesson" }
+    "dmg": { "title": "iNumberz" }
   }
 }

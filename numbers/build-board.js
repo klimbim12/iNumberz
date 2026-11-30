@@ -1,4 +1,4 @@
-// iLesson — 보드 설계(JSON)를 받아 Numbers 문서를 직접 만드는 JXA 스크립트
+// iNumberz — 보드 설계(JSON)를 받아 Numbers 문서를 직접 만드는 JXA 스크립트
 // 실행: osascript -l JavaScript build-board.js spec.json 저장경로.numbers
 // 요소: text(텍스트 상자) · box(색 상자=1칸 표) · table(표) · blank(학생 활동 칸=빈 줄 표) · image(그림)
 // 요소 하나가 실패해도 나머지는 계속 만들고, 실패 목록을 돌려줌
