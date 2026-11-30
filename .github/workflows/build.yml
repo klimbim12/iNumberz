@@ -1,0 +1,47 @@
+name: 빌드 (맥 dmg · Apple Silicon)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: 맥 dmg (M1 이상)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: 맥 보안 검사(XProtect) 잠시 멈추기 — dmg 만들 때 hdiutil 오류 방지
+        run: |
+          sudo pkill -9 XProtect >/dev/null 2>&1 || true
+          for i in $(seq 1 20); do pgrep XProtect >/dev/null || break; sudo pkill -9 XProtect >/dev/null 2>&1 || true; sleep 3; done
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - id: ver
+        run: echo "v=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-installer
+          path: dist/*.dmg
+          if-no-files-found: error
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: iLesson v${{ steps.ver.outputs.v }}
+          body: |
+            ## 내려받기
+            - **맥 (M1·M2·M3·M4 이상)**: `iLesson-${{ steps.ver.outputs.v }}-mac-arm64.dmg`
+
+            처음 열 때: 응용 프로그램 폴더에서 오른쪽 클릭 → 열기. "손상되었다"고 나오면 터미널에서 `xattr -cr /Applications/iLesson.app`
+          files: dist/*.dmg
+          make_latest: true

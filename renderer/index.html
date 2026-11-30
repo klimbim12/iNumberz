@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:">
+<title>iLesson</title>
+<style>
+/* VOICE: 교사와 마주 앉아 수업을 함께 짜는 차분한 동료
+   IDEA: Numbers 문서처럼 — 차시 하나가 한 문서, 위에 단계 탭이 시트처럼 놓임
+   PICTURE: 가운데 지금 단계의 작업(자료 목록·대화·수업안·보드 미리보기)이 화면 대부분을 차지
+   COLOUR and TYPE: 흰 바탕, 연회색 서랍, Numbers 초록 #3a9b4c / Apple SD Gothic Neo
+   LAYOUT: 왼쪽 수업 목록 280px, 위 단계 탭, 본문, 아래 AI 상태 줄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1b1c1f);--side:light-dark(#f2f2f4,#232427);--ink:light-dark(#1d1d1f,#ececee);--mute:light-dark(#86868b,#98989d);
+--line:light-dark(#e3e3e6,#34353a);--g:light-dark(#3a9b4c,#4fc368);--gs:light-dark(#e6f4e8,#1f3a26);--field:light-dark(#f4f4f6,#26272b);--hover:light-dark(#e6e6e9,#2e2f34);--warn:#c9362b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--g);outline-offset:1px}
+.hide{display:none!important}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);height:100vh}
+/* 사이드바 */
+.side{background:var(--side);border-right:1px solid var(--line);display:grid;grid-template-rows:56px auto minmax(0,1fr) auto}
+.brand{-webkit-app-region:drag;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 16px 8px;font-weight:700;color:var(--g);letter-spacing:.02em}
+.newbtn{margin:8px 12px 6px;height:44px;border:0;border-radius:22px;background:var(--g);color:#fff;font-size:15px;font-weight:600}
+.lessons{overflow:auto;padding:6px 8px}
+.ls{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:9px 12px}
+.ls:hover{background:var(--hover)}
+.ls.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ls b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls small{color:var(--mute);font-size:12px}
+.sidefoot{display:grid;gap:2px;padding:8px;border-top:1px solid var(--line)}
+.sidefoot button{display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:10px;padding:9px 12px;text-align:left}
+.sidefoot button:hover{background:var(--hover)}
+.sidefoot svg{width:18px;height:18px;color:var(--g);flex:none}
+/* 본문 */
+.main{display:grid;grid-template-rows:56px 52px minmax(0,1fr) auto;min-height:0}
+.top{display:flex;align-items:center;gap:12px;padding:0 16px 0 24px;border-bottom:1px solid var(--line);-webkit-app-region:drag}
+.top input{-webkit-app-region:no-drag;border:0;background:transparent;font-size:19px;font-weight:700;flex:1;outline:0}
+.pill{-webkit-app-region:no-drag;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:20px;padding:4px 6px 4px 12px;font-size:13px;color:var(--mute)}
+.pill select{border:0;background:var(--field);border-radius:14px;padding:3px 8px;font-size:13px;color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:#bbb}.dot.ok{background:#34c759}
+.steps{display:flex;gap:6px;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+.step{flex:none;border:0;background:transparent;border-radius:16px;padding:6px 14px;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.step i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700}
+.step.done i{background:var(--g);border-color:var(--g);color:#fff}
+.step.on{background:var(--g);color:#fff}
+.step.on i{border-color:#fff}
+.step:disabled{opacity:.4;cursor:default}
+.view{overflow:auto;padding:26px clamp(20px,3vw,40px) 30px;min-height:0}
+h2{font-size:24px;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 18px}
+.card{background:var(--field);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media(max-width:1250px){.grid5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+label.f input,label.f select{height:40px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px;font-size:15px;color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);cursor:pointer;margin-bottom:14px}
+.drop.over,.drop:hover{border-color:var(--g);color:var(--ink);background:var(--gs)}
+.drop strong{display:block;color:var(--ink);font-size:16px}
+.mat{display:grid;grid-template-columns:64px minmax(0,1fr) 130px 170px 40px;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mat canvas{width:64px;height:auto;border:1px solid var(--line);background:#fff;display:block}
+.mat b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mat small{color:var(--mute)}
+.mat select,.mat input{height:38px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px;width:100%}
+.x{width:36px;height:36px;border:0;border-radius:18px;background:transparent;color:var(--mute);font-size:18px}
+.x:hover{background:var(--hover);color:var(--warn)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.btn{height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--hover);font-size:15px}
+.btn:hover{filter:brightness(.97)}
+.btn.go{background:var(--g);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:13px;color:var(--mute)}
+.md{max-width:900px;line-height:1.7}
+.md h1{font-size:24px;margin:8px 0 12px}.md h2{font-size:19px;margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.md h3{font-size:16px;margin:16px 0 6px}
+.md p{margin:0 0 10px}.md ul,.md ol{margin:0 0 10px;padding-left:22px}
+.md table{border-collapse:collapse;margin:8px 0 14px;font-size:14px;width:100%}
+.md td,.md th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.md th{background:var(--gs)}
+.md code{background:var(--field);padding:1px 5px;border-radius:4px}
+.empty{color:var(--mute);padding:20px 0}
+/* 인터뷰 */
+.chat{max-width:860px}
+.msg{margin:0 0 18px}
+.msg.t{margin-left:auto;background:var(--gs);border-radius:16px;padding:10px 14px;width:fit-content;max-width:80%;white-space:pre-wrap}
+.msg .who{font-size:12px;color:var(--mute);margin-bottom:2px}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.choices button{border:1px solid var(--g);background:var(--bg);color:var(--g);border-radius:18px;padding:6px 14px;font-size:14px}
+.choices button:hover{background:var(--gs)}
+.composer{display:flex;gap:10px;align-items:flex-end;max-width:860px;margin-top:10px;background:var(--field);border-radius:18px;padding:10px 10px 10px 16px}
+.composer textarea{flex:1;border:0;background:transparent;resize:none;min-height:44px;max-height:200px;outline:0;font-size:15px;padding-top:8px}
+/* 수업안 */
+.seg{display:inline-flex;background:var(--field);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 16px;border-radius:8px}
+.seg button.on{background:var(--g);color:#fff}
+.edit{width:100%;max-width:900px;min-height:520px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:16px;font:14px/1.65 ui-monospace,Menlo,monospace;resize:vertical}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--gs);color:var(--g);border-radius:12px;padding:3px 10px;font-size:13px;font-weight:600}
+/* 보드 */
+.boardwrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.sheettabs{display:flex;gap:6px;margin-bottom:10px}
+.sheettabs button{border:0;border-radius:14px;padding:5px 14px;background:var(--field)}
+.sheettabs button.on{background:var(--g);color:#fff}
+.canvas{position:relative;background:light-dark(#fafafa,#202125);border:1px solid var(--line);border-radius:10px;overflow:auto;height:calc(100vh - 290px);min-height:360px}
+.paper{position:relative;transform-origin:0 0;background:#fff;margin:16px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.el{position:absolute;cursor:pointer;color:#1d1d1f;font-family:"Apple SD Gothic Neo",sans-serif;outline:1px dashed transparent}
+.el:hover{outline-color:#9cc9a5}
+.el.sel{outline:3px solid var(--g);outline-offset:2px;z-index:3}
+.el .tag{position:absolute;top:-18px;left:0;font-size:11px;background:var(--g);color:#fff;padding:0 5px;border-radius:4px;display:none;white-space:nowrap}
+.el.sel .tag{display:block}
+.el table{border-collapse:collapse;table-layout:fixed}
+.el td{border:1px solid #c9c9ce;padding:3px 6px;vertical-align:top;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.el.box{display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px;border:1px solid #c9c9ce;white-space:pre-wrap}
+.el.text{white-space:pre-wrap;line-height:1.3}
+.el img{display:block;width:100%;height:100%;object-fit:contain;background:#fff;border:1px solid #ddd}
+.panel{display:grid;gap:12px}
+.panel .card{margin:0}
+.panel h3{font-size:15px;margin:0 0 8px}
+.panel textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;resize:vertical}
+.sellist{font-size:13px;color:var(--mute);margin:0 0 8px;overflow-wrap:anywhere}
+.results{font-size:13px}
+.results a{color:var(--g);cursor:pointer;text-decoration:underline}
+/* AI 상태 줄 */
+.aibar{border-top:1px solid var(--line);padding:8px 24px;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute);min-height:42px}
+.aibar .spin{width:16px;height:16px;border:2px solid var(--gs);border-top-color:var(--g);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.aibar .spin{animation:none}}
+.aibar .live{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.aibar .err{color:var(--warn)}
+/* 모달 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.3);display:grid;place-items:center;z-index:50;padding:20px}
+.box{background:var(--bg);border-radius:16px;width:min(820px,100%);max-height:90vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.box h3{margin:0;padding:20px 24px 6px;font-size:20px}
+.box .in{padding:6px 24px 10px;overflow:auto}
+.box .act{display:flex;justify-content:flex-end;gap:8px;padding:12px 24px 20px}
+.gtext{width:100%;min-height:300px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:14px;font-size:14px;line-height:1.65;resize:vertical}
+.hist{margin-top:14px;display:grid;gap:8px}
+.hist .h{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.hist .h b{display:block;font-size:14px}
+.st{display:flex;align-items:center;gap:10px;font-size:16px;margin-bottom:12px}
+.st.ok{color:var(--g)}.st.bad{color:var(--warn)}
+code.path{display:block;background:var(--field);border-radius:8px;padding:8px 10px;font-size:12px;overflow-wrap:anywhere;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:60;max-width:80vw}
+</style>
+<script src="../node_modules/pdfjs-dist/build/pdf.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">iLesson</div>
+    <button class="newbtn" id="newLesson" type="button">+ 새 수업</button>
+    <div class="lessons" id="lessons"></div>
+    <div class="sidefoot">
+      <button type="button" id="openGuide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>나의 수업 지침</button>
+      <button type="button" id="openSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>설정 · AI 연결</button>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="top">
+      <input id="title" value="새 수업" aria-label="수업 이름" maxlength="60">
+      <div class="pill"><span class="dot" id="dot"></span><span id="conn">연결 확인 전</span>
+        <select id="model" aria-label="AI 모델">
+          <option value="claude-opus-5-5">Opus 5.5 (권장)</option>
+          <option value="claude-sonnet-5-5">Sonnet 5.5</option>
+          <option value="claude-haiku-5-5">Haiku 5.5</option>
+          <option value="">계정 기본 모델</option>
+        </select>
+      </div>
+    </div>
+    <nav class="steps" id="steps"></nav>
+    <div class="view" id="view"></div>
+    <div class="aibar" id="aibar"><span id="aiIdle">AI가 쉬고 있어요.</span></div>
+  </section>
+</div>
+<input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple class="hide">
+
+<div class="modal hide" id="guideModal">
+  <div class="box">
+    <h3>나의 수업 지침</h3>
+    <div class="in">
+      <p class="hint">AI가 모든 수업 설계에서 먼저 읽는 지침이에요. 수업안을 확정할 때마다 AI가 인터뷰와 선생님의 수정 내용을 보고 지침을 스스로 다듬어요. 직접 고쳐도 되고, 예전 버전으로 되돌릴 수도 있어요.</p>
+      <textarea class="gtext" id="gtext"></textarea>
+      <div class="hist" id="ghist"></div>
+    </div>
+    <div class="act"><button class="btn" type="button" data-close>닫기</button><button class="btn go" type="button" id="gsave">저장</button></div>
+  </div>
+</div>
+
+<div class="modal hide" id="setModal">
+  <div class="box">
+    <h3>설정 · AI 연결</h3>
+    <div class="in">
+      <p class="hint">iLesson은 이 Mac에 로그인된 <b>Claude Code</b>로 AI를 써요. API 키는 필요 없어요.</p>
+      <div class="card">
+        <div class="st" id="aiState">연결 확인 전</div>
+        <div class="btns" style="margin-top:0">
+          <button class="btn go" type="button" id="aiCheck">Claude 연결 확인</button>
+          <button class="btn" type="button" id="aiLogin">Claude 로그인</button>
+          <button class="btn" type="button" id="aiInstall">Claude Code 설치</button>
+        </div>
+        <p class="hint" id="aiHelp">처음이라면 ① <b>Claude Code 설치</b> → 터미널에서 설치가 끝나면 ② <b>Claude 로그인</b> → ③ <b>연결 확인</b> 순서로 눌러 주세요.</p>
+        <details><summary>실행 파일 경로</summary><code class="path" id="aiPath">확인 전</code>
+          <div class="btns" style="margin-top:6px"><button class="btn" type="button" id="aiPick">직접 지정…</button><button class="btn" type="button" id="aiAuto">자동으로 찾기</button></div></details>
+      </div>
+      <div class="card">
+        <label class="f">새 수업의 기본 모델
+          <select id="defModel"><option value="claude-opus-5-5">Opus 5.5 (권장 — 보드 품질이 가장 좋아요)</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-haiku-5-5">Haiku 5.5</option><option value="">계정 기본 모델</option></select>
+        </label>
+        <div class="btns"><button class="btn" type="button" id="openWs">수업 폴더 열기</button></div>
+      </div>
+      <p class="hint">Numbers 보드를 처음 만들 때 “iLesson이 Numbers를 제어하려고 합니다”라고 물어요. <b>허용</b>을 눌러 주세요.</p>
+    </div>
+    <div class="act"><button class="btn" type="button" data-close>닫기</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = window.api || null;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3600); };
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = '../node_modules/pdfjs-dist/build/pdf.worker.min.js';
+
+const STEPS = [
+  {k:'materials', n:'자료'}, {k:'know', n:'알아야 할 점'}, {k:'interview', n:'인터뷰'}, {k:'plan', n:'수업안'}, {k:'board', n:'Numbers 보드'}
+];
+const KINDS = ['교과서', '지도서', '교육과정', '기타'];
+const DEFAULT_GUIDE = `# 나의 수업 지침 (처음 버전)
+
+## 인터뷰
+- 한 번에 질문 하나만 한다. 고를 수 있는 보기를 2~4개 함께 준다.
+- 교사가 이미 말한 것은 다시 묻지 않는다.
+- 학생 모습, 수업에서 꼭 남기고 싶은 것, 시간 배분, 활동 형태(개별·짝·모둠), 평가 방법을 차례로 확인한다.
+
+## 수업 설계
+- 40분 차시를 기준으로 도입·전개·정리를 나눈다.
+- 학생이 직접 생각하고 말하는 활동을 중심에 둔다.
+- 교과서 쪽과 지도서의 유의점을 수업 흐름에 연결한다.
+
+## Numbers 보드
+- 한눈에 수업 흐름이 보이게 큰 제목, 학습 목표, 흐름표, 핵심 개념 상자를 둔다.
+- 학습지는 A4 한 장 분량으로, 쓰는 칸을 넉넉히 둔다.
+`;
+
+let settings = {}, list = [], L = null, busy = null, boardSheet = 0, selected = new Set(), planMode = 'read';
+const pdfCache = new Map(); // rel → pdf.js 문서
+
+/* ---------- 저장 ---------- */
+let saveT = 0;
+function save() { if (!api || !L) return; clearTimeout(saveT); saveT = setTimeout(async () => { await api.saveLesson(L); refreshList(); }, 300); }
+const blank = () => ({id:uid(), title:'새 수업', created:Date.now(), step:'materials',
+  info:{grade:'', subject:'', unit:'', period:'', topic:''}, materials:[], model:settings.defaultModel ?? 'claude-opus-5-5',
+  sessionId:null, know:'', chat:[], plan:'', planConfirmed:false, board:null, boardPrev:[], builds:[]});
+async function refreshList() { if (!api) return; list = await api.listLessons(); renderList(); }
+function renderList() {
+  const items = list.slice();
+  if (L && !items.some(x => x.id === L.id)) items.unshift({id:L.id, title:L.title, step:L.step});
+  $('#lessons').innerHTML = items.map(x => `<button class="ls${L && L.id === x.id ? ' on' : ''}" data-id="${esc(x.id)}" type="button"><b>${esc(x.title)}</b><small>${esc((STEPS.find(s => s.k === x.step) || STEPS[0]).n)} 단계${x.subject ? ' · ' + esc(x.subject) : ''}</small></button>`).join('')
+    || '<p class="hint" style="padding:8px 12px">아직 수업이 없어요.</p>';
+}
+$('#lessons').addEventListener('click', async e => {
+  const b = e.target.closest('.ls'); if (!b || busy) return;
+  const l = api && await api.getLesson(b.dataset.id);
+  if (l) { L = {...blank(), ...l}; selected.clear(); boardSheet = 0; renderAll(); }
+});
+$('#newLesson').addEventListener('click', () => { if (busy) { toast('AI 작업이 끝난 뒤에 바꿀 수 있어요.'); return; } L = blank(); renderAll(); save(); });
+$('#title').addEventListener('input', e => { if (!L) return; L.title = e.target.value || '새 수업'; save(); });
+$('#model').addEventListener('change', e => { if (!L) return; L.model = e.target.value; save(); });
+
+/* ---------- 단계 ---------- */
+function stepIndex(k) { return STEPS.findIndex(s => s.k === k); }
+function reached(k) {
+  if (k === 'materials') return true;
+  if (k === 'know') return !!L.know;
+  if (k === 'interview') return !!L.know;
+  if (k === 'plan') return !!L.plan;
+  if (k === 'board') return !!L.planConfirmed;
+}
+function done(k) {
+  return k === 'materials' ? L.materials.length > 0 && !!L.know : k === 'know' ? L.chat.length > 0 : k === 'interview' ? !!L.plan : k === 'plan' ? L.planConfirmed : !!(L.builds && L.builds.length);
+}
+function renderSteps() {
+  $('#steps').innerHTML = STEPS.map((s, i) => `<button class="step${L.step === s.k ? ' on' : ''}${done(s.k) ? ' done' : ''}" data-k="${s.k}" type="button"${reached(s.k) ? '' : ' disabled'}><i>${done(s.k) ? '✓' : i + 1}</i>${s.n}</button>`).join('');
+}
+$('#steps').addEventListener('click', e => { const b = e.target.closest('.step'); if (!b || b.disabled) return; go(b.dataset.k); });
+function go(k) { L.step = k; save(); renderSteps(); renderView(); renderList(); }
+
+function renderAll() { $('#title').value = L.title; $('#model').value = L.model ?? ''; renderList(); renderSteps(); renderView(); }
+function renderView() {
+  const v = $('#view');
+  ({materials:viewMaterials, know:viewKnow, interview:viewInterview, plan:viewPlan, board:viewBoard})[L.step](v);
+}
+
+/* ---------- 간단한 마크다운 ---------- */
+function inline(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); }
+function md(src) {
+  const lines = String(src || '').replace(/\r/g, '').split('\n'); let out = '', i = 0;
+  while (i < lines.length) {
+    const ln = lines[i]; let m;
+    if (!ln.trim()) { i++; continue; }
+    if ((m = ln.match(/^(#{1,4})\s+(.*)/))) { const n = Math.min(3, m[1].length); out += `<h${n}>${inline(m[2])}</h${n}>`; i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(ln)) {
+      const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const hasHead = rows.length > 1 && /^\s*\|?\s*:?-{2,}/.test(rows[1]);
+      const body = rows.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r));
+      out += '<table>' + body.map((r, k) => '<tr>' + cells(r).map(c => k === 0 && hasHead ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</table>';
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(ln)) { out += '<ul>'; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) out += '<li>' + inline(lines[i++].replace(/^\s*[-*]\s+/, '')) + '</li>'; out += '</ul>'; continue; }
+    if (/^\s*\d+[.)]\s+/.test(ln)) { out += '<ol>'; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) out += '<li>' + inline(lines[i++].replace(/^\s*\d+[.)]\s+/, '')) + '</li>'; out += '</ol>'; continue; }
+    const para = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-*]\s|\s*\d+[.)]\s|\s*\|)/.test(lines[i])) para.push(lines[i++]);
+    if (!para.length) para.push(lines[i++]);
+    out += '<p>' + para.map(inline).join('<br>') + '</p>';
+  }
+  return out;
+}
+const block = (text, name) => { const m = String(text || '').match(new RegExp('```' + name + '[^\\n]*\\n([\\s\\S]*?)```')); return m ? m[1].trim() : null; };
+const stripBlocks = t => String(t || '').replace(/```[\w-]*[^\n]*\n[\s\S]*?```/g, '').trim();
+
+/* ---------- PDF ---------- */
+async function getPdf(rel) {
+  if (pdfCache.has(rel + L.id)) return pdfCache.get(rel + L.id);
+  const bytes = await api.readMaterial(L.id, rel);
+  const pdf = await pdfjsLib.getDocument({data:bytes}).promise;
+  pdfCache.set(rel + L.id, pdf); return pdf;
+}
+async function renderPage(rel, page, width) {
+  const pdf = await getPdf(rel);
+  const p = await pdf.getPage(Math.min(Math.max(1, page), pdf.numPages));
+  const v1 = p.getViewport({scale:1});
+  const vp = p.getViewport({scale:width / v1.width});
+  const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await p.render({canvasContext:ctx, viewport:vp}).promise;
+  return {canvas:cv, ratio:v1.width / v1.height};
+}
+function parsePages(str, max) {
+  const out = [];
+  for (const part of String(str || '').split(/[,\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d+)(?:[-~–](\d+))?$/); if (!m) continue;
+    let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a];
+    for (let p = a; p <= Math.min(b, max || b); p++) out.push(p);
+  }
+  return out;
+}
+
+/* ---------- 1. 자료 ---------- */
+function viewMaterials(v) {
+  const I = L.info;
+  v.innerHTML = `<h2>차시 자료</h2><p class="lead">이 차시의 교과서·지도서·교육과정 PDF를 넣고, 볼 쪽을 정해 주세요. AI가 그 쪽들을 직접 읽고 분석해요.</p>
+  <div class="card"><div class="grid5">
+    <label class="f">학년<input data-i="grade" value="${esc(I.grade)}" placeholder="예: 5학년"></label>
+    <label class="f">과목<input data-i="subject" value="${esc(I.subject)}" placeholder="예: 국어"></label>
+    <label class="f">단원<input data-i="unit" value="${esc(I.unit)}" placeholder="예: 3. 토의하여 해결해요"></label>
+    <label class="f">차시<input data-i="period" value="${esc(I.period)}" placeholder="예: 5~6/10"></label>
+    <label class="f">학습 주제<input data-i="topic" value="${esc(I.topic)}" placeholder="예: 토의 절차 알기"></label>
+  </div></div>
+  <div class="drop" id="drop" tabindex="0" role="button"><strong>PDF 넣기</strong>누르거나 끌어다 놓으세요 · 여러 개 가능</div>
+  <div id="mats"></div>
+  <p class="hint">쪽 번호는 <b>PDF 파일의 쪽 번호</b>예요(책에 인쇄된 쪽 번호와 다를 수 있어요). 비워 두면 파일 전체를 읽어요.</p>
+  <div class="btns"><button class="btn go" id="analyze" type="button">${L.know ? '자료 다시 분석하기' : '자료 분석 시작'}</button>
+  ${L.know ? '<button class="btn" id="toKnow" type="button">분석 결과 보기</button>' : ''}<span class="hint" id="anaHint"></span></div>`;
+  v.querySelectorAll('[data-i]').forEach(inp => inp.addEventListener('input', () => {
+    L.info[inp.dataset.i] = inp.value;
+    if (inp.dataset.i === 'topic' && (L.title === '새 수업' || L.titleAuto)) { L.title = inp.value || '새 수업'; L.titleAuto = true; $('#title').value = L.title; }
+    save();
+  }));
+  const drop = $('#drop');
+  drop.addEventListener('click', () => $('#pdfIn').click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#pdfIn').click(); } });
+  ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+  $('#analyze').addEventListener('click', analyze);
+  if ($('#toKnow')) $('#toKnow').addEventListener('click', () => go('know'));
+  renderMats();
+}
+$('#pdfIn').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+async function addFiles(files) {
+  if (!api) return;
+  for (const f of files) {
+    if (!/\.pdf$/i.test(f.name)) { toast(`${f.name}: PDF만 넣을 수 있어요.`); continue; }
+    const rel = await api.addMaterial(L.id, f.name, new Uint8Array(await f.arrayBuffer()));
+    const guess = /지도서/.test(f.name) ? '지도서' : /교육과정|성취/.test(f.name) ? '교육과정' : /교과서|책/.test(f.name) ? '교과서' : (L.materials.length ? '기타' : '교과서');
+    let n = 0; try { n = (await getPdf(rel)).numPages; } catch (_) { /* 읽기 실패 */ }
+    L.materials.push({id:'M' + (L.materials.length + 1 + Math.floor(Math.random() * 0)), rel, name:f.name, kind:guess, pages:'', count:n});
+  }
+  L.materials.forEach((m, i) => { m.id = 'M' + (i + 1); });
+  save(); renderMats(); renderSteps();
+}
+async function renderMats() {
+  const box = $('#mats'); if (!box) return;
+  box.innerHTML = L.materials.map((m, i) => `<div class="mat" data-i="${i}">
+    <canvas></canvas>
+    <div><b>${esc(m.id)} · ${esc(m.name)}</b><small>${m.count ? m.count + '쪽' : ''}</small></div>
+    <select data-k="kind" aria-label="자료 종류">${KINDS.map(k => `<option${k === m.kind ? ' selected' : ''}>${k}</option>`).join('')}</select>
+    <input data-k="pages" value="${esc(m.pages)}" placeholder="볼 쪽 예: 34-37" aria-label="볼 쪽">
+    <button class="x" data-del type="button" aria-label="${esc(m.name)} 빼기">×</button></div>`).join('');
+  box.querySelectorAll('.mat').forEach(row => {
+    const m = L.materials[+row.dataset.i];
+    row.querySelector('[data-k=kind]').addEventListener('change', e => { m.kind = e.target.value; save(); });
+    row.querySelector('[data-k=pages]').addEventListener('input', e => { m.pages = e.target.value; save(); thumb(row, m); });
+    row.querySelector('[data-del]').addEventListener('click', async () => {
+      await api.removeMaterial(L.id, m.rel); L.materials.splice(+row.dataset.i, 1);
+      L.materials.forEach((x, i) => { x.id = 'M' + (i + 1); }); save(); renderMats();
+    });
+    thumb(row, m);
+  });
+}
+async function thumb(row, m) {
+  try {
+    const first = parsePages(m.pages, m.count)[0] || 1;
+    const {canvas} = await renderPage(m.rel, first, 128);
+    const cv = row.querySelector('canvas'); cv.width = canvas.width; cv.height = canvas.height; cv.getContext('2d').drawImage(canvas, 0, 0);
+  } catch (_) { /* 미리보기 실패는 무시 */ }
+}
+
+/* ---------- AI 호출 ---------- */
+const guide = () => (settings.guide && settings.guide.text) || DEFAULT_GUIDE;
+function systemText() {
+  return `[역할]
+당신은 한국 초등학교 교사와 함께 한 차시 수업을 설계하는 수업 설계 파트너입니다. 교사의 생각을 먼저 존중하고, 교과서·지도서·교육과정 근거에 기대어 구체적으로 제안합니다. 한국어로, 교사에게 말하듯 따뜻하고 간결하게 씁니다. 파일은 Read 도구로 읽기만 하고, 그 밖의 도구나 명령은 쓰지 않습니다.
+
+[교사의 수업 지침 — 반드시 따름]
+${guide()}
+
+[수업 정보]
+학년: ${L.info.grade || '-'} / 과목: ${L.info.subject || '-'} / 단원: ${L.info.unit || '-'} / 차시: ${L.info.period || '-'} / 학습 주제: ${L.info.topic || '-'}`;
+}
+function materialsText() {
+  return L.materials.map(m => `- ${m.id} [${m.kind}] 파일: ${m.rel}${m.pages ? ` — 읽을 PDF 쪽: ${m.pages}` : ' — 전체'}${m.count ? ` (전체 ${m.count}쪽)` : ''}`).join('\n');
+}
+// 같은 수업은 같은 대화를 이어감 (세션이 끊기면 처음부터 맥락을 다시 붙임)
+async function ask(prompt, {allowRead = false, label = 'AI가 생각하는 중', onText, fresh = false} = {}) {
+  if (!api) { toast('맥 앱에서만 AI를 쓸 수 있어요.'); return null; }
+  if (busy) { toast('AI가 아직 작업 중이에요.'); return null; }
+  const lesson = L;
+  const first = fresh || !lesson.sessionId;
+  const full = first ? `${systemText()}\n\n[자료 목록]\n${materialsText()}\n\n${contextText(lesson)}\n\n---\n\n${prompt}` : prompt;
+  busy = {id:uid(), lesson, label, onText};
+  aibar();
+  let res;
+  try { res = await api.aiSend({id:busy.id, lessonId:lesson.id, prompt:full, model:lesson.model, resume:first ? null : lesson.sessionId, allowRead}); }
+  catch (e) { res = {ok:false, error:e.message}; }
+  if (!res.ok && !first && /session|resume|conversation/i.test(res.error || '')) {
+    // 세션을 못 찾으면 맥락을 붙여 새로 시작
+    lesson.sessionId = null; busy = null;
+    return ask(prompt, {allowRead, label, onText, fresh:true});
+  }
+  if (res.sessionId) lesson.sessionId = res.sessionId;
+  busy = null; aibar(res.ok ? null : res.error);
+  save();
+  return res.ok ? res.text : (res.text ? res.text : null);
+}
+function contextText(l) {
+  const parts = [];
+  if (l.know) parts.push(`[이미 정리한 알아야 할 점]\n${l.know}`);
+  if (l.chat.length) parts.push(`[지금까지의 인터뷰]\n${l.chat.map(c => (c.role === 't' ? '교사: ' : 'AI: ') + stripBlocks(c.text)).join('\n')}`);
+  if (l.plan) parts.push(`[현재 수업안]\n${l.plan}`);
+  return parts.join('\n\n');
+}
+if (api) api.onAiEvent(m => {
+  if (!busy || m.id !== busy.id) return;
+  if (m.tool) {
+    const i = m.tool.input || {};
+    const mat = L.materials.find(x => i.file_path && i.file_path.endsWith(x.rel));
+    busy.toolNote = m.tool.name === 'Read' ? `${mat ? mat.id + ' ' + mat.kind : '자료'}${i.pages ? ` ${i.pages}쪽` : ''} 읽는 중…` : `${m.tool.name} 사용 중…`;
+  }
+  if (m.text != null) { busy.text = m.text; if (busy.onText && busy.lesson === L) busy.onText(m.text); }
+  aibar();
+});
+function aibar(err) {
+  const bar = $('#aibar');
+  if (busy) {
+    const live = busy.toolNote || (busy.text ? stripBlocks(busy.text).split('\n').filter(Boolean).slice(-1)[0] : '') || '';
+    bar.innerHTML = `<span class="spin"></span><b>${esc(busy.label)}</b><span class="live">${esc(live)}</span><button class="btn" id="stopAi" type="button" style="height:32px;padding:0 12px">멈추기</button>`;
+    $('#stopAi').addEventListener('click', () => api.aiCancel(busy.id));
+  } else bar.innerHTML = err ? `<span class="err">AI 오류: ${esc(err)}</span>` : '<span>AI가 쉬고 있어요.</span>';
+}
+
+/* ---------- 분석 ---------- */
+async function analyze() {
+  if (!L.materials.length) { toast('먼저 PDF를 넣어 주세요.'); return; }
+  L.sessionId = null; // 자료가 바뀌었을 수 있으니 새 대화로
+  go('know');
+  const prompt = `[1단계: 자료 분석]
+위 자료 목록의 파일들을 Read 도구로 직접 읽으세요. 쪽이 정해진 자료는 그 쪽만 읽습니다(Read의 pages 사용). 그림·표·삽화도 살펴보세요.
+그리고 이 차시를 가르치기 전에 교사가 알아야 할 것을 정리해 아래 블록 하나로 내보내세요.
+
+\`\`\`know
+# (차시 학습 주제)
+## 차시 개요
+## 관련 성취기준
+## 학습 목표
+## 핵심 개념과 용어
+## 앞뒤 차시와의 연결 (선수 학습 · 다음 학습)
+## 교과서 쪽별 내용 (자료 ID와 쪽 번호를 함께, 예: M1 35쪽)
+## 지도서의 지도 유의점과 발문 예시
+## 학생이 어려워하거나 오해하기 쉬운 점
+## 평가 포인트
+\`\`\`
+자료에 없는 내용은 지어내지 말고 '자료에 없음'이라고 쓰세요. 블록 밖에는 아무것도 쓰지 마세요.`;
+  const text = await ask(prompt, {allowRead:true, label:'자료를 읽고 분석하는 중', onText:t => { if (L.step === 'know') liveKnow(t); }});
+  if (text == null) { renderView(); return; }
+  const k = block(text, 'know') || stripBlocks(text) || text;
+  L.know = k; save(); renderSteps(); renderView();
+}
+function liveKnow(t) { const box = $('#knowBody'); if (box) box.innerHTML = md(block(t + '\n```', 'know') || ''); }
+function viewKnow(v) {
+  v.innerHTML = `<h2>이 차시를 위해 알아야 할 점</h2><p class="lead">AI가 자료를 읽고 정리했어요. 확인한 뒤 인터뷰를 시작하세요.</p>
+  <div class="md" id="knowBody">${L.know ? md(L.know) : '<p class="empty">분석 중이에요…</p>'}</div>
+  <div class="btns"><button class="btn go" id="startInt" type="button"${L.know ? '' : ' disabled'}>${L.chat.length ? '인터뷰 이어가기' : '인터뷰 시작'}</button><button class="btn" id="reAna" type="button">자료로 돌아가기</button></div>`;
+  $('#startInt').addEventListener('click', () => { go('interview'); if (!L.chat.length) interviewStart(); });
+  $('#reAna').addEventListener('click', () => go('materials'));
+}
+
+/* ---------- 인터뷰 ---------- */
+async function interviewStart() {
+  await interviewTurn(`[2단계: 교사 인터뷰 시작]
+지금부터 교사와 인터뷰를 하며 이 차시 수업을 함께 설계합니다. 수업 지침의 인터뷰 방식을 따르세요.
+- 한 번에 질문 하나. 질문 앞에 한두 문장으로 지금까지 이해한 것을 짧게 비춰 주세요.
+- 고를 수 있는 보기가 있으면 마지막에 아래 블록으로 주세요(2~4개, 짧게).
+\`\`\`choices
+["보기 1", "보기 2"]
+\`\`\`
+- 수업을 설계할 만큼 충분히 알게 되면 "이제 수업안을 만들어 볼까요?"라고 묻고, 보기에 "수업안 만들기"를 넣으세요.
+첫 질문을 해 주세요.`, true);
+}
+async function interviewTurn(prompt, hidden) {
+  if (!hidden) L.chat.push({role:'t', text:prompt});
+  const live = {role:'a', text:'', live:true}; L.chat.push(live);
+  renderChat();
+  const text = await ask(hidden ? prompt : `[교사의 답]\n${prompt}`, {label:'인터뷰 질문을 고르는 중', onText:t => { live.text = t; renderChat(true); }});
+  L.chat.splice(L.chat.indexOf(live), 1);
+  if (text != null) L.chat.push({role:'a', text});
+  save(); renderSteps(); if (L.step === 'interview') renderView();
+}
+function renderChat(liveOnly) {
+  const box = $('#chatBox'); if (!box) return;
+  const msgs = L.chat.map((c, i) => {
+    if (c.role === 't') return `<div class="msg t">${esc(c.text)}</div>`;
+    let ch = null; try { ch = JSON.parse(block(c.text, 'choices') || 'null'); } catch (_) { /* 보기 없음 */ }
+    const last = i === L.chat.length - 1 && !c.live;
+    return `<div class="msg"><div class="who">AI</div><div class="md">${md(stripBlocks(c.text)) || '<span class="hint">생각하는 중…</span>'}</div>${last && Array.isArray(ch) ? `<div class="choices">${ch.map(x => `<button type="button" data-choice="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+  box.innerHTML = msgs || '<p class="empty">인터뷰를 시작하는 중…</p>';
+  box.scrollIntoView({block:'end'});
+}
+function viewInterview(v) {
+  v.innerHTML = `<h2>수업 인터뷰</h2><p class="lead">AI가 선생님 스타일에 맞춰 질문해요. 보기를 누르거나 직접 답해 주세요.</p>
+  <div class="chat" id="chatBox"></div>
+  <div class="composer"><textarea id="ans" rows="2" placeholder="답을 적어 주세요 (Enter 보내기, Shift+Enter 줄바꿈)"></textarea><button class="btn go" id="send" type="button">보내기</button></div>
+  <div class="btns"><button class="btn go" id="makePlan" type="button"${L.chat.length ? '' : ' disabled'}>인터뷰 마치고 수업안 만들기</button><span class="hint">언제든 수업안을 만들 수 있어요. 부족한 부분은 수업안 단계에서 고칠 수 있어요.</span></div>`;
+  renderChat();
+  const sendAns = () => { const t = $('#ans').value.trim(); if (!t || busy) return; $('#ans').value = ''; if (t === '수업안 만들기') makePlan(); else interviewTurn(t); };
+  $('#send').addEventListener('click', sendAns);
+  $('#ans').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendAns(); } });
+  $('#chatBox').addEventListener('click', e => { const b = e.target.closest('[data-choice]'); if (!b || busy) return; const t = b.dataset.choice; if (/수업안\s*만들/.test(t)) makePlan(); else interviewTurn(t); });
+  $('#makePlan').addEventListener('click', makePlan);
+}
+
+/* ---------- 수업안 ---------- */
+async function makePlan() {
+  go('plan');
+  const before = L.plan;
+  const text = await ask(`[3단계: 수업안]
+인터뷰 내용과 알아야 할 점을 바탕으로 이 차시 수업안을 아래 블록 하나로 쓰세요. 교사가 말한 의도와 표현을 살리세요.
+
+\`\`\`plan
+# (수업 제목)
+## 학습 목표
+## 수업 흐름
+| 단계 | 시간 | 교수·학습 활동 | 자료(교과서 쪽) · 유의점 |
+|---|---|---|---|
+## 핵심 발문
+## 판서 계획
+## 학생 활동 · 학습지 구성
+## 평가
+\`\`\`
+블록 밖에는 한두 문장으로 무엇을 반영했는지만 쓰세요.`, {label:'수업안을 쓰는 중', onText:t => { const b = $('#planBody'); if (b && planMode === 'read') b.innerHTML = md(block(t + '\n```', 'plan') || ''); }});
+  if (text != null) { L.plan = block(text, 'plan') || stripBlocks(text); L.planDraft = L.plan; L.planConfirmed = false; }
+  else L.plan = before;
+  save(); renderSteps(); if (L.step === 'plan') renderView();
+}
+function viewPlan(v) {
+  v.innerHTML = `<h2>수업안</h2><p class="lead">읽어 보고 직접 고치거나, AI에게 고쳐 달라고 하세요. 확정하면 Numbers 보드를 만들 수 있어요.</p>
+  <div class="btns" style="margin:0 0 14px"><div class="seg"><button type="button" data-m="read" class="${planMode === 'read' ? 'on' : ''}">읽기</button><button type="button" data-m="edit" class="${planMode === 'edit' ? 'on' : ''}">편집</button></div>
+  ${L.planConfirmed ? '<span class="badge">✓ 확정됨</span>' : ''}</div>
+  ${planMode === 'read' ? `<div class="md" id="planBody">${L.plan ? md(L.plan) : '<p class="empty">수업안을 쓰는 중…</p>'}</div>` : `<textarea class="edit" id="planEdit">${esc(L.plan)}</textarea>`}
+  <div class="composer"><textarea id="planAsk" rows="2" placeholder="AI에게 고쳐 달라고 하기 (예: 전개 활동을 모둠 토의로 바꿔 줘)"></textarea><button class="btn" id="planAskBtn" type="button">고치기</button></div>
+  <div class="btns"><button class="btn go" id="confirm" type="button"${L.plan ? '' : ' disabled'}>${L.planConfirmed ? '보드로 가기' : '수업안 확정하고 보드 만들기'}</button><button class="btn" id="back" type="button">인터뷰로 돌아가기</button></div>`;
+  v.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { planMode = b.dataset.m; renderView(); }));
+  if ($('#planEdit')) $('#planEdit').addEventListener('input', e => { L.plan = e.target.value; L.planConfirmed = false; save(); });
+  $('#planAskBtn').addEventListener('click', async () => {
+    const t = $('#planAsk').value.trim(); if (!t || busy) return;
+    const text = await ask(`[수업안 수정 요청]\n${t}\n\n현재 수업안(교사가 직접 고친 내용 포함):\n${L.plan}\n\n고친 전체 수업안을 \`\`\`plan 블록 하나로 다시 주세요.`, {label:'수업안을 고치는 중'});
+    if (text != null && block(text, 'plan')) { L.plan = block(text, 'plan'); L.planConfirmed = false; L.planAsks = [...(L.planAsks || []), t]; save(); renderView(); }
+  });
+  $('#confirm').addEventListener('click', () => {
+    if (!L.planConfirmed) { L.planConfirmed = true; save(); evolveGuide(); }
+    go('board'); if (!L.board) makeBoard();
+  });
+  $('#back').addEventListener('click', () => go('interview'));
+}
+
+/* ---------- 지침 스스로 다듬기 ---------- */
+async function evolveGuide() {
+  if (!api) return;
+  const l = L;
+  const prompt = `당신은 한 교사의 '수업 설계 지침'을 관리합니다. 아래는 현재 지침과, 방금 끝난 수업 설계 기록입니다.
+교사가 인터뷰에서 고른 답, 직접 한 말, AI 초안을 고친 부분, 수정 요청에서 드러난 교사의 스타일·선호·피하는 것을 찾아 지침에 반영하세요.
+- 이미 있는 내용은 더 정확하게 다듬고, 새로 드러난 경향만 추가하세요. 한 번만 나온 것은 '(이번 수업에서)'처럼 약하게 적으세요.
+- 지침은 짧고 구체적인 문장 목록으로, 전체 60줄 이내로 유지하세요.
+
+[현재 지침]
+${guide()}
+
+[이번 수업] ${l.info.grade} ${l.info.subject} ${l.info.unit} ${l.info.period} — ${l.info.topic}
+[인터뷰]
+${l.chat.map(c => (c.role === 't' ? '교사: ' : 'AI: ') + stripBlocks(c.text)).join('\n').slice(-12000)}
+[AI가 처음 쓴 수업안]
+${(l.planDraft || '').slice(0, 6000)}
+[교사가 확정한 수업안]
+${(l.plan || '').slice(0, 6000)}
+[교사의 수정 요청]
+${(l.planAsks || []).join('\n') || '(없음)'}
+
+새 지침 전체를 \`\`\`guide 블록으로, 무엇을 바꿨는지 1~3줄을 \`\`\`summary 블록으로 주세요.`;
+  try {
+    const res = await api.aiSend({id:uid(), lessonId:null, prompt, model:l.model, resume:null, allowRead:false});
+    const g = res.ok && block(res.text, 'guide');
+    if (!g) return;
+    const prev = settings.guide || {text:DEFAULT_GUIDE, history:[]};
+    const history = [{at:Date.now(), text:prev.text, summary:'(바꾸기 전)'}, ...(prev.history || [])].slice(0, 30);
+    settings.guide = {text:g, history, lastSummary:block(res.text, 'summary') || '', at:Date.now()};
+    await api.setSettings({guide:settings.guide});
+    toast('수업 지침을 다듬었어요: ' + (settings.guide.lastSummary || '').split('\n')[0]);
+  } catch (_) { /* 지침 다듬기 실패는 조용히 넘김 */ }
+}
+
+/* ---------- 보드 ---------- */
+const BOARD_SCHEMA = `보드 설계 JSON 형식 (좌표·크기 단위는 pt, 원점은 시트 왼쪽 위):
+{
+  "title": "보드 제목",
+  "sheets": [
+    { "name": "수업 보드", "width": 1600, "height": 1100, "elements": [ ... ] },
+    { "name": "학습지", "width": 595, "height": 842, "elements": [ ... ] }
+  ]
+}
+요소 종류 (모든 요소에 고유한 "id"와 "x","y"가 있어야 함):
+- {"id":"t1","type":"text","x":40,"y":30,"w":900,"text":"제목","size":32,"bold":true,"color":"#1d1d1f"}  — 텍스트 상자
+- {"id":"b1","type":"box","x":40,"y":120,"w":360,"h":120,"text":"핵심 개념","fill":"#E8F5E9","color":"#1d1d1f","size":20,"bold":true,"align":"center"} — 색 상자(판서·핵심 개념·학습 목표)
+- {"id":"f1","type":"table","x":40,"y":280,"header":["단계","시간","활동","자료"],"rows":[["도입","5분","...","..."]],"colWidths":[90,70,520,220],"rowHeight":60,"size":14,"headerFill":"#3a9b4c","headerColor":"#ffffff"} — 표(수업 흐름표 등)
+- {"id":"a1","type":"blank","x":40,"y":600,"w":515,"label":"1. 질문을 써 보세요","lines":4,"lineHeight":30} — 학생이 쓰는 빈 칸
+- {"id":"i1","type":"image","x":1100,"y":120,"w":420,"material":"M1","page":35} — 교과서 쪽 그림 (자료 ID와 PDF 쪽 번호, 높이는 앱이 맞춤)
+규칙:
+- "수업 보드" 시트: 맨 위 큰 제목과 학습 목표 상자, 수업 흐름표, 판서·핵심 개념 상자, 학생 활동 칸, 관련 교과서 쪽 그림을 한눈에 보이게 배치. 요소끼리 겹치지 않게, 간격 20pt 이상.
+- "학습지" 시트: A4(595×842) 안에 제목, '학년 반 번호 이름' 칸, 문항과 쓰는 칸(blank). 두 장이 필요하면 y를 842 아래로 이어서 배치.
+- 색은 차분하게: 초록 #3a9b4c 계열 강조, 상자 배경은 연한 색. 글자 크기 본문 13~16, 상자 18~24, 제목 28~36.
+- 표 칸 글은 짧게. 표 높이 = rowHeight × 줄 수 를 생각해 아래 요소와 겹치지 않게.`;
+function boardFromText(text) {
+  const raw = block(text, 'board') || block(text, 'json');
+  if (!raw) throw new Error('보드 설계를 찾지 못했어요.');
+  const b = JSON.parse(raw);
+  return normBoard(b);
+}
+function normBoard(b) {
+  if (!b || !Array.isArray(b.sheets) || !b.sheets.length) throw new Error('보드에 시트가 없어요.');
+  let n = 0;
+  b.sheets.forEach(s => {
+    s.width = +s.width || (/학습지/.test(s.name) ? 595 : 1600);
+    s.height = +s.height || (/학습지/.test(s.name) ? 842 : 1100);
+    s.elements = (s.elements || []).filter(e => e && e.type).map(e => ({...e, id:String(e.id || 'e' + (++n)), x:+e.x || 0, y:+e.y || 0}));
+    const seen = new Set(); s.elements.forEach(e => { while (seen.has(e.id)) e.id += '_'; seen.add(e.id); });
+  });
+  return b;
+}
+async function makeBoard() {
+  go('board');
+  const text = await ask(`[4단계: Numbers 보드]
+확정된 수업안(아래)을 바탕으로 수업 보드와 학습지를 설계해 \`\`\`board 블록 하나에 JSON으로 주세요. 블록 밖에는 한 줄만 쓰세요.
+
+${BOARD_SCHEMA}
+
+[쓸 수 있는 자료]
+${materialsText()}
+
+[확정된 수업안]
+${L.plan}`, {label:'Numbers 보드를 설계하는 중'});
+  if (text == null) { renderView(); return; }
+  try { const b = boardFromText(text); if (L.board) L.boardPrev = [L.board, ...(L.boardPrev || [])].slice(0, 10); L.board = b; selected.clear(); boardSheet = 0; }
+  catch (e) { toast(e.message + ' 다시 시도해 주세요.'); }
+  save(); renderSteps(); if (L.step === 'board') renderView();
+}
+async function editBoardPart(req) {
+  const s = L.board.sheets[boardSheet];
+  const ids = [...selected];
+  const text = await ask(`[보드 부분 수정]
+시트 "${s.name}"에서 아래 요소만 고치세요: ${ids.join(', ')}
+교사의 요청: ${req}
+다른 요소는 그대로 둡니다. 필요하면 요소를 추가하거나 지울 수 있어요. 결과를 \`\`\`board-patch 블록에 JSON으로:
+{"replace":[바꾼 요소 전체 객체...], "add":[새 요소...], "remove":["지울 id"...]}
+
+${BOARD_SCHEMA}
+
+[현재 시트 JSON]
+${JSON.stringify(s)}`, {label:'선택한 부분을 고치는 중'});
+  if (text == null) return;
+  try {
+    const p = JSON.parse(block(text, 'board-patch') || block(text, 'json') || '');
+    const before = JSON.parse(JSON.stringify(L.board));
+    (p.replace || []).forEach(e => { const i = s.elements.findIndex(x => x.id === e.id); if (i >= 0) s.elements[i] = {...s.elements[i], ...e}; });
+    (p.add || []).forEach(e => s.elements.push(e));
+    if (Array.isArray(p.remove)) s.elements = s.elements.filter(x => !p.remove.includes(x.id));
+    normBoard(L.board);
+    L.boardPrev = [before, ...(L.boardPrev || [])].slice(0, 10);
+    selected = new Set([...(p.replace || []), ...(p.add || [])].map(e => e.id));
+    save(); renderView(); toast('선택한 부분을 고쳤어요. Numbers로 다시 만들면 반영돼요.');
+  } catch (e) { toast('고친 내용을 읽지 못했어요. 다시 시도해 주세요.'); }
+}
+const imgCache = new Map();
+async function pageImg(material, page) {
+  const m = L.materials.find(x => x.id === material); if (!m) return null;
+  const key = L.id + m.rel + page;
+  if (!imgCache.has(key)) imgCache.set(key, renderPage(m.rel, page, 900).then(r => ({url:r.canvas.toDataURL('image/png'), ratio:r.ratio, canvas:r.canvas})).catch(() => null));
+  return imgCache.get(key);
+}
+function viewBoard(v) {
+  if (!L.board) {
+    v.innerHTML = `<h2>Numbers 보드</h2><p class="lead">확정된 수업안으로 AI가 수업 보드와 학습지를 설계해요.</p><div class="btns"><button class="btn go" id="mk" type="button">AI로 보드 만들기</button></div>`;
+    $('#mk').addEventListener('click', makeBoard); return;
+  }
+  const B = L.board, s = B.sheets[Math.min(boardSheet, B.sheets.length - 1)];
+  v.innerHTML = `<h2>${esc(B.title || 'Numbers 보드')}</h2><p class="lead">미리보기에서 요소를 누르면 고를 수 있어요(⇧ 누르고 여러 개). 고른 부분만 AI로 고칠 수 있어요.</p>
+  <div class="boardwrap">
+    <div><div class="sheettabs">${B.sheets.map((x, i) => `<button type="button" data-s="${i}" class="${i === boardSheet ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="canvas" id="canvas"><div class="paper" id="paper"></div></div></div>
+    <div class="panel">
+      <div class="card"><h3>Numbers로 만들기</h3><p class="hint" style="margin:0 0 10px">Numbers의 표·텍스트 상자·그림으로 직접 만들어요.</p>
+        <button class="btn go" id="build" type="button" style="width:100%">Numbers 보드 만들기</button><div class="results" id="results">${(L.builds || []).slice(0, 3).map((b, i) => `<p>✓ <a data-rev="${i}">${esc(b.path.split('/').pop())}</a>${b.errors && b.errors.length ? ` <span class="hint">(${b.errors.length}개 요소는 못 만듦)</span>` : ''}</p>`).join('')}</div></div>
+      <div class="card"><h3>고른 부분만 AI로 고치기</h3><p class="sellist" id="sellist"></p>
+        <textarea id="partAsk" placeholder="예: 이 표의 전개 단계를 두 줄로 나눠 줘 / 이 상자를 더 크게, 노란색으로"></textarea>
+        <div class="btns" style="margin-top:8px"><button class="btn go" id="partBtn" type="button">고치기</button><button class="btn" id="clearSel" type="button">선택 해제</button></div></div>
+      <div class="card"><h3>보드 전체</h3><div class="btns" style="margin-top:0"><button class="btn" id="remake" type="button">AI로 다시 만들기</button><button class="btn" id="undoB" type="button"${(L.boardPrev || []).length ? '' : ' disabled'}>이전 보드로</button></div></div>
+    </div>
+  </div>`;
+  v.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { boardSheet = +b.dataset.s; selected.clear(); renderView(); }));
+  drawPaper(s);
+  updSel();
+  $('#build').addEventListener('click', buildNumbers);
+  $('#partBtn').addEventListener('click', () => { const t = $('#partAsk').value.trim(); if (!selected.size) { toast('먼저 미리보기에서 고칠 요소를 골라 주세요.'); return; } if (!t) { toast('어떻게 고칠지 적어 주세요.'); return; } editBoardPart(t); });
+  $('#clearSel').addEventListener('click', () => { selected.clear(); drawPaper(s); updSel(); });
+  $('#remake').addEventListener('click', makeBoard);
+  $('#undoB').addEventListener('click', () => { if (!(L.boardPrev || []).length) return; L.board = L.boardPrev.shift(); selected.clear(); save(); renderView(); });
+  $('#results').addEventListener('click', e => { const a = e.target.closest('[data-rev]'); if (a) api.reveal(L.builds[+a.dataset.rev].path); });
+}
+function updSel() {
+  const el = $('#sellist'); if (!el) return;
+  el.textContent = selected.size ? '고른 요소: ' + [...selected].join(', ') : '미리보기에서 요소를 눌러 고르세요.';
+}
+function drawPaper(s) {
+  const paper = $('#paper'), canvas = $('#canvas');
+  const scale = Math.min(1, (canvas.clientWidth - 40) / s.width);
+  paper.style.width = s.width + 'px'; paper.style.height = s.height + 'px';
+  paper.style.transform = `scale(${scale})`;
+  paper.parentElement.style.setProperty('--sc', scale);
+  paper.style.marginBottom = `${16 - s.height * (1 - scale)}px`;
+  paper.innerHTML = s.elements.map(e => {
+    const st = `left:${e.x}px;top:${e.y}px;${e.w ? `width:${e.w}px;` : ''}`;
+    const tag = `<span class="tag">${esc(e.id)}</span>`;
+    const cls = `el ${e.type}${selected.has(e.id) ? ' sel' : ''}`;
+    if (e.type === 'text') return `<div class="${cls}" data-id="${esc(e.id)}" style="${st}font-size:${+e.size || 16}px;font-weight:${e.bold ? 700 : 400};color:${esc(e.color || '#1d1d1f')}">${tag}${esc(e.text)}</div>`;
+    if (e.type === 'box') return `<div class="${cls}" data-id="${esc(e.id)}" style="${st}height:${+e.h || 90}px;background:${esc(e.fill || '#E8F5E9')};color:${esc(e.color || '#1d1d1f')};font-size:${+e.size || 18}px;font-weight:${e.bold ? 700 : 400};text-align:${esc(e.align || 'center')}">${tag}${esc(e.text)}</div>`;
+    if (e.type === 'table') {
+      const cols = Math.max((e.header || []).length, ...(e.rows || []).map(r => r.length), 1);
+      const ws = Array.from({length:cols}, (_, i) => +(e.colWidths || [])[i] || Math.max(60, (+e.w || cols * 140) / cols));
+      const rh = +e.rowHeight || 36;
+      return `<div class="${cls}" data-id="${esc(e.id)}" style="left:${e.x}px;top:${e.y}px">${tag}<table style="font-size:${+e.size || 13}px;width:${ws.reduce((a, b) => a + b, 0)}px"><colgroup>${ws.map(w => `<col style="width:${w}px">`).join('')}</colgroup>${(e.header || []).length ? `<tr style="height:30px">${e.header.map(h => `<td style="background:${esc(e.headerFill || '#3a9b4c')};color:${esc(e.headerColor || '#fff')};font-weight:700;text-align:center">${esc(h)}</td>`).join('')}</tr>` : ''}${(e.rows || []).map(r => `<tr style="height:${rh}px">${Array.from({length:cols}, (_, i) => `<td>${esc(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    }
+    if (e.type === 'blank') return `<div class="${cls}" data-id="${esc(e.id)}" style="${st}">${tag}<table style="width:${+e.w || 480}px;font-size:${+e.size || 14}px"><tr style="height:34px"><td style="background:${esc(e.fill || '#F1F8F2')};font-weight:700">${esc(e.label)}</td></tr>${Array.from({length:Math.max(1, Math.min(30, +e.lines || 4))}, () => `<tr style="height:${+e.lineHeight || 30}px"><td></td></tr>`).join('')}</table></div>`;
+    if (e.type === 'image') return `<div class="${cls}" data-id="${esc(e.id)}" data-img="${esc(e.material)}|${+e.page || 1}" style="${st}height:${(+e.w || 300) * 1.414}px">${tag}<img alt="${esc(e.material)} ${+e.page}쪽"></div>`;
+    return '';
+  }).join('');
+  paper.querySelectorAll('[data-img]').forEach(async d => {
+    const [m, p] = d.dataset.img.split('|');
+    const r = await pageImg(m, +p);
+    if (r) { d.querySelector('img').src = r.url; d.style.height = (d.offsetWidth / r.ratio) + 'px'; }
+  });
+  paper.onclick = e => {
+    const el = e.target.closest('.el'); if (!el) { selected.clear(); drawPaper(s); updSel(); return; }
+    const id = el.dataset.id;
+    if (e.shiftKey || e.metaKey) { selected.has(id) ? selected.delete(id) : selected.add(id); }
+    else { const only = selected.size === 1 && selected.has(id); selected.clear(); if (!only) selected.add(id); }
+    drawPaper(s); updSel();
+  };
+}
+async function buildNumbers() {
+  if (busy) return;
+  const btn = $('#build'); btn.disabled = true; btn.textContent = '그림 준비 중…';
+  try {
+    const spec = JSON.parse(JSON.stringify(L.board));
+    for (const s of spec.sheets) for (const e of s.elements) {
+      if (e.type !== 'image') continue;
+      const r = await pageImg(e.material, +e.page || 1);
+      if (!r) { e.type = 'skip'; continue; }
+      const blob = await new Promise(res => r.canvas.toBlob(res, 'image/png'));
+      e.path = await api.writeImage(L.id, `${e.material}-p${e.page}.png`, new Uint8Array(await blob.arrayBuffer()));
+      e.w = +e.w || 300; e.h = Math.round(e.w / r.ratio);
+    }
+    spec.sheets.forEach(s => { s.elements = s.elements.filter(e => e.type !== 'skip'); });
+    btn.textContent = 'Numbers에서 만드는 중…';
+    const res = await api.buildNumbers(spec, L.title);
+    if (res.canceled) { toast('저장을 취소했어요.'); return; }
+    if (!res.ok) { toast(res.error); $('#aibar').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
+    L.builds = [{path:res.path, at:Date.now(), errors:res.errors || []}, ...(L.builds || [])].slice(0, 20);
+    save(); renderSteps(); renderView();
+    toast(res.errors && res.errors.length ? `Numbers 보드를 만들었어요. ${res.errors.length}개 요소는 못 만들었어요.` : 'Numbers 보드를 만들었어요.');
+  } catch (e) { toast('만들지 못했어요: ' + e.message); }
+  finally { const b = $('#build'); if (b) { b.disabled = false; b.textContent = 'Numbers 보드 만들기'; } }
+}
+
+/* ---------- 지침 · 설정 ---------- */
+function openModal(id) { $(id).classList.remove('hide'); }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hide'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.add('hide')); });
+function renderGuide() {
+  $('#gtext').value = guide();
+  const h = (settings.guide && settings.guide.history) || [];
+  $('#ghist').innerHTML = (settings.guide && settings.guide.lastSummary ? `<div class="h"><b>최근에 AI가 다듬은 내용</b>${esc(settings.guide.lastSummary)}</div>` : '') +
+    h.map((x, i) => `<div class="h"><b>${new Date(x.at).toLocaleString('ko-KR')} 버전</b><button class="btn" type="button" data-rest="${i}" style="height:32px;margin-top:6px">이 버전으로 되돌리기</button></div>`).join('');
+}
+$('#openGuide').addEventListener('click', () => { renderGuide(); openModal('#guideModal'); });
+$('#gsave').addEventListener('click', async () => {
+  const prev = settings.guide || {text:DEFAULT_GUIDE, history:[]};
+  const t = $('#gtext').value;
+  if (t !== prev.text) settings.guide = {...prev, text:t, history:[{at:Date.now(), text:prev.text}, ...(prev.history || [])].slice(0, 30), lastSummary:'선생님이 직접 고침'};
+  if (api) await api.setSettings({guide:settings.guide});
+  $('#guideModal').classList.add('hide'); toast('지침을 저장했어요.');
+});
+$('#ghist').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rest]'); if (!b) return;
+  const g = settings.guide, old = g.history[+b.dataset.rest];
+  settings.guide = {...g, text:old.text, history:[{at:Date.now(), text:g.text}, ...g.history].slice(0, 30), lastSummary:'예전 버전으로 되돌림'};
+  if (api) await api.setSettings({guide:settings.guide});
+  renderGuide(); toast('예전 지침으로 되돌렸어요.');
+});
+async function checkAi() {
+  if (!api) return;
+  $('#aiState').className = 'st'; $('#aiState').textContent = '확인 중…';
+  const r = await api.aiCheck();
+  $('#aiPath').textContent = r.path ? `${r.path}${r.version ? ' · ' + r.version : ''}` : '찾지 못함';
+  if (!r.found) { $('#aiState').className = 'st bad'; $('#aiState').textContent = 'Claude Code가 설치되어 있지 않아요'; }
+  else if (!r.loggedIn) { $('#aiState').className = 'st bad'; $('#aiState').textContent = '로그인이 필요해요' + (r.detail ? ` — ${r.detail}` : ''); }
+  else { $('#aiState').className = 'st ok'; $('#aiState').textContent = '✓ 로그인 확인됨' + (r.detail ? ` — ${r.detail}` : ''); }
+  $('#dot').classList.toggle('ok', r.found && r.loggedIn);
+  $('#conn').textContent = r.found && r.loggedIn ? 'Claude 연결됨' : 'Claude 연결 필요';
+  await api.setSettings({lastCheck:{ok:r.found && r.loggedIn, at:Date.now()}});
+}
+$('#openSettings').addEventListener('click', () => { $('#defModel').value = settings.defaultModel ?? 'claude-opus-5-5'; openModal('#setModal'); });
+$('#aiCheck').addEventListener('click', checkAi);
+$('#aiLogin').addEventListener('click', async () => { const r = await api.aiLogin(); toast(r.ok ? '터미널에서 로그인을 마친 뒤 ‘연결 확인’을 눌러 주세요.' : r.error); });
+$('#aiInstall').addEventListener('click', async () => { await api.aiInstall(); toast('터미널에서 설치가 끝나면 ‘Claude 로그인’을 눌러 주세요.'); });
+$('#aiPick').addEventListener('click', async () => { if (await api.aiPickPath()) checkAi(); });
+$('#aiAuto').addEventListener('click', async () => { await api.aiResetPath(); checkAi(); });
+$('#defModel').addEventListener('change', async e => { settings.defaultModel = e.target.value; if (api) await api.setSettings({defaultModel:settings.defaultModel}); });
+$('#openWs').addEventListener('click', () => api && api.openFolder(null));
+
+/* ---------- 시작 ---------- */
+(async () => {
+  if (api) { settings = await api.getSettings(); list = await api.listLessons(); }
+  else { $('#aibar').innerHTML = '<span class="err">이 화면은 맥 앱(iLesson)에서 열어야 AI와 Numbers를 쓸 수 있어요.</span>'; }
+  L = list.length ? {...blank(), ...(await api.getLesson(list[0].id))} : blank();
+  renderAll();
+  if (settings.lastCheck && settings.lastCheck.ok) { $('#dot').classList.add('ok'); $('#conn').textContent = 'Claude 연결됨'; }
+  window.addEventListener('resize', () => { if (L.step === 'board' && L.board) drawPaper(L.board.sheets[boardSheet]); });
+})();
+}
+</script>
+</body>
+</html>
